@@ -9,13 +9,14 @@ const botService = require('../services/botService');
 const router = express.Router();
 router.use(requireLogin);
 
-// Exemple : GET /api/meetings?team=1&from=2026-01-01&page=2
+// Exemple : GET /api/meetings?team=1&when=upcoming&page=2
 router.get('/', async (req, res) => {
   const meetings = await meetingService.list(req.user, {
     teamId: v.optionalId(req.query.team, 'team'),
     channelId: v.optionalId(req.query.channel, 'channel'),
     from: v.optionalDate(req.query.from, 'from'),
     to: v.optionalDate(req.query.to, 'to'),
+    when: req.query.when ? v.requireOneOf(req.query.when, ['now', 'upcoming', 'past'], 'when') : null,
     page: v.pageNumber(req.query.page),
   });
   res.json(meetings);

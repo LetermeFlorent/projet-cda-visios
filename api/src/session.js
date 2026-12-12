@@ -1,39 +1,46 @@
 const crypto = require('node:crypto');
-const session = require('express-session');
 const { HttpError } = require('./errors');
 const userRepository = require('./repositories/userRepository');
 
-// Mémoire de connexion : après le login, le serveur retient l'id de l'utilisateur
-// dans une "session", et le navigateur garde seulement un cookie qui la désigne.
-// Les sessions sont gardées en mémoire du serveur : elles disparaissent au redémarrage,
-// ce qui suffit pour un seul serveur.
-const sessionMiddleware = session({
-  secret: process.env.SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    // Le JavaScript de la page ne peut pas lire le cookie (protège contre le vol par XSS).
-    httpOnly: true,
-    // Le cookie n'est jamais envoyé depuis un autre site (protège contre le CSRF).
-    sameSite: 'strict',
-    // Cookie envoyé seulement en HTTPS quand le site est en HTTPS.
-    secure: 'auto',
-    // Connexion valable 8 heures.
-    maxAge: 8 * 60 * 60 * 1000,
-  },
-});
+// Mémoire de connexion. Dans Teams, l'app s'affiche dans un cadre (iframe) d'un autre site :
+// les cookies y sont souvent bloqués. On utilise donc un "jeton" à la place :
+// au login, le serveur tire un texte au hasard, le garde ici avec l'id de l'utilisateur,
+// et le navigateur le renvoie dans l'en-tête "Authorization: Bearer <jeton>" à chaque requête.
+// Les jetons sont gardés en mémoire du serveur : ils disparaissent au redémarrage.
+const sessions = new Map();
+
+// Une connexion dure 8 heures.
+const SESSION_DURATION = 8 * 60 * 60 * 1000;
+
+function createSession(userId) {
+  // 32 octets au hasard : impossible à deviner.
+  const token = crypto.randomBytes(32).toString('hex');
+  sessions.set(token, { userId, expiresAt: Date.now() + SESSION_DURATION });
+  return token;
+}
+
+// Lit le jeton envoyé dans l'en-tête Authorization.
+function readToken(req) {
+  return (req.get('authorization') || '').replace('Bearer ', '');
+}
+
+function deleteSession(req) {
+  sessions.delete(readToken(req));
+}
 
 // Laisse passer seulement un utilisateur connecté et toujours actif.
 // L'utilisateur est relu en base à chaque requête : un compte désactivé (R8)
 // est donc refusé tout de suite, même s'il était déjà connecté.
 async function requireLogin(req, res, next) {
-  const userId = req.session.userId;
-  if (!userId) {
+  const token = readToken(req);
+  const session = sessions.get(token);
+  if (!session || session.expiresAt < Date.now()) {
+    sessions.delete(token);
     throw new HttpError(401, 'Connexion requise.');
   }
-  const user = await userRepository.findById(userId);
+  const user = await userRepository.findById(session.userId);
   if (!user || !user.active) {
-    req.session.destroy(() => {});
+    sessions.delete(token);
     throw new HttpError(401, 'Connexion requise.');
   }
   // Les routes suivantes trouvent l'utilisateur connecté dans req.user.
@@ -49,14 +56,13 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Le faux bot ne se connecte pas comme un utilisateur : il envoie un jeton secret
-// dans l'en-tête "Authorization: Bearer <jeton>".
+// Le faux bot ne se connecte pas comme un utilisateur : il envoie son propre jeton secret,
+// écrit dans le fichier .env (BOT_TOKEN).
 function requireBotToken(req, res, next) {
-  const sent = (req.get('authorization') || '').replace('Bearer ', '');
   // On compare les empreintes des deux jetons avec timingSafeEqual :
   // la comparaison prend toujours le même temps, un attaquant ne peut pas
   // deviner le jeton lettre par lettre en mesurant la durée des réponses.
-  const sentHash = crypto.createHash('sha256').update(sent).digest();
+  const sentHash = crypto.createHash('sha256').update(readToken(req)).digest();
   const realHash = crypto.createHash('sha256').update(process.env.BOT_TOKEN).digest();
   if (!crypto.timingSafeEqual(sentHash, realHash)) {
     throw new HttpError(401, 'Jeton du bot invalide.');
@@ -64,4 +70,4 @@ function requireBotToken(req, res, next) {
   next();
 }
 
-module.exports = { sessionMiddleware, requireLogin, requireAdmin, requireBotToken };
+module.exports = { createSession, deleteSession, requireLogin, requireAdmin, requireBotToken };

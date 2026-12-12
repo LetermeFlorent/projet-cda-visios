@@ -1,7 +1,7 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { requireEmail, requireText } = require('../validation');
-const { requireLogin } = require('../session');
+const { createSession, deleteSession, requireLogin } = require('../session');
 const authService = require('../services/authService');
 
 // F1 : connexion, déconnexion, utilisateur connecté.
@@ -14,17 +14,13 @@ router.post('/login', loginLimit, async (req, res) => {
   const email = requireEmail(req.body.email);
   const password = requireText(req.body.password, 'password', 200);
   const user = await authService.login(email, password);
-  // Nouvelle session à chaque connexion : un identifiant de session volé avant
-  // le login ne sert plus à rien après.
-  await new Promise((resolve, reject) => {
-    req.session.regenerate((error) => (error ? reject(error) : resolve()));
-  });
-  req.session.userId = user.id;
-  res.json(user);
+  // Le navigateur garde ce jeton et le renvoie à chaque requête.
+  res.json({ user, token: createSession(user.id) });
 });
 
 router.post('/logout', (req, res) => {
-  req.session.destroy(() => res.status(204).end());
+  deleteSession(req);
+  res.status(204).end();
 });
 
 router.get('/me', requireLogin, (req, res) => {

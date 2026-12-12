@@ -16,7 +16,9 @@ const MEETING_TABLES = `
   JOIN team t ON t.id = c.team_id`;
 
 // Chaque filtre est facultatif : "$3 IS NULL OR ..." veut dire "pas de filtre si vide".
-async function list(user, { teamId, channelId, from, to, page }) {
+// "when" choisit le moment : "now" (en cours), "upcoming" (à venir),
+// "past" (terminées depuis moins de 30 jours).
+async function list(user, { teamId, channelId, from, to, when, page }) {
   return query(
     `SELECT ${MEETING_COLUMNS}
      FROM ${MEETING_TABLES}
@@ -25,9 +27,13 @@ async function list(user, { teamId, channelId, from, to, page }) {
        AND ($4::bigint IS NULL OR c.id = $4)
        AND ($5::timestamptz IS NULL OR m.starts_at >= $5)
        AND ($6::timestamptz IS NULL OR m.starts_at < $6)
+       AND ($7::text IS NULL
+         OR ($7 = 'now' AND m.starts_at <= now() AND m.ends_at > now())
+         OR ($7 = 'upcoming' AND m.starts_at > now())
+         OR ($7 = 'past' AND m.ends_at <= now() AND m.ends_at > now() - interval '30 days'))
      ORDER BY m.starts_at DESC
-     LIMIT $7 OFFSET $8`,
-    [...visibilityValues(user), teamId, channelId, from, to, PAGE_SIZE, pageOffset(page)],
+     LIMIT $8 OFFSET $9`,
+    [...visibilityValues(user), teamId, channelId, from, to, when, PAGE_SIZE, pageOffset(page)],
   );
 }
 
