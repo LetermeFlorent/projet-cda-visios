@@ -1,0 +1,122 @@
+/* Style simple et lisible : texte foncé sur fond clair (bon contraste, RGAA),
+   contour bien visible sur l'élément qui a le focus clavier. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1f2328;
+  background: #f6f7f9;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-bottom: 1px solid #d0d7de;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.login {
+  max-width: 22rem;
+  margin-top: 4rem;
+}
+
+button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #1f5fbf;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f5fbf;
+  cursor: pointer;
+}
+
+button[aria-current='page'],
+button[type='submit'] {
+  background: #1f5fbf;
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Bouton qui ressemble à un lien (ouvrir une réunion). */
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid #bf5f1f;
+  outline-offset: 2px;
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin: 1.5rem 0;
+}
+
+form.inline {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  max-width: none;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+input,
+select {
+  padding: 0.4rem;
+  border: 1px solid #8c959f;
+  border-radius: 4px;
+  font: inherit;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #d0d7de;
+  text-align: left;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.transcript {
+  white-space: pre-wrap;
+  padding: 1rem;
+  background: #fff;
+}
+
+button + button {
+  margin-left: 0.5rem;
+}
