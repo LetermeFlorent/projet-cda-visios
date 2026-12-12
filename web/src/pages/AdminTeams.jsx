@@ -11,7 +11,9 @@ export default function AdminTeams() {
   function load() {
     api('GET', '/api/teams').then(setTeams).catch((err) => setMessage(err.message));
   }
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   // Petite aide : lance une action, recharge, et affiche l'erreur éventuelle.
   async function run(action) {
@@ -26,7 +28,8 @@ export default function AdminTeams() {
 
   function createTeam(event) {
     event.preventDefault();
-    run(() => api('POST', '/api/teams', { name: newTeam })).then(() => setNewTeam(''));
+    run(() => api('POST', '/api/teams', { name: newTeam }));
+    setNewTeam('');
   }
 
   return (

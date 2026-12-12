@@ -20,7 +20,9 @@ export default function Meetings({ onOpen }) {
       .then(setMeetings)
       .catch((err) => setError(err.message));
   }
-  useEffect(load, [teamId, page]);
+  useEffect(() => {
+    load();
+  }, [teamId, page]);
 
   return (
     <section>

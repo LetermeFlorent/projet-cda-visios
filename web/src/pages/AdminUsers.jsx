@@ -10,7 +10,9 @@ export default function AdminUsers() {
   function load() {
     api('GET', '/api/users').then(setUsers).catch((err) => setMessage(err.message));
   }
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   function change(field, value) {
     setForm({ ...form, [field]: value });
@@ -30,8 +32,12 @@ export default function AdminUsers() {
 
   // Un compte désactivé ne peut plus se connecter (R8), ses réunions restent.
   async function toggleActive(user) {
-    await api('PATCH', `/api/users/${user.id}`, { active: !user.active });
-    load();
+    try {
+      await api('PATCH', `/api/users/${user.id}`, { active: !user.active });
+      load();
+    } catch (err) {
+      setMessage(err.message);
+    }
   }
 
   return (
