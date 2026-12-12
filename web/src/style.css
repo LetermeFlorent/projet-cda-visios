@@ -1,122 +1,703 @@
-/* Style simple et lisible : texte foncé sur fond clair (bon contraste, RGAA),
-   contour bien visible sur l'élément qui a le focus clavier. */
+/* Style repris de l'app officielle Visios IPMS : mêmes couleurs, cartes, boutons et fenêtres.
+   Les couleurs sont des variables : le thème sombre et le contraste élevé de Teams
+   les remplacent plus bas (body[data-theme=...], voir teams.js). */
+:root {
+  --page: #f5f5f5;
+  --surface: #ffffff;
+  --surface-border: #e0e0e0;
+  --field: #ffffff;
+  --soft: #fafafa;
+  --hover: #f5f5f5;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --text: #242424;
+  --text-2: #404040;
+  --text-3: #525252;
+  --text-4: #737373;
+  --brand: #155dfc;
+  --brand-hover: #1447e6;
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
+  --shadow-pop: 0 12px 16px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+  --blue-bg: #eff6ff;
+  --blue-ring: #bedbff;
+  --blue-ink: #1447e6;
+  --green-bg: #f0fdf4;
+  --green-ring: #b9f8cf;
+  --green-ink: #008236;
+  --slate-bg: #f8fafc;
+  --slate-ring: #e2e8f0;
+  --slate-ink: #314158;
+  --violet-bg: #faf5ff;
+  --violet-ring: #e9d4ff;
+  --violet-ink: #8200db;
+  --red-bg: #fef2f2;
+  --red-ring: #ffc9c9;
+  --red-ink: #c10007;
+  color-scheme: light;
+}
+
+body[data-theme='dark'] {
+  --page: #1f1f1f;
+  --surface: #2d2c2c;
+  --surface-border: #404040;
+  --field: #0a0a0a;
+  --soft: #171717;
+  --hover: #171717;
+  --line: #262626;
+  --line-strong: #404040;
+  --text: #ffffff;
+  --text-2: #d4d4d4;
+  --text-3: #a1a1a1;
+  --text-4: #a1a1a1;
+  --brand: #2b7fff;
+  --brand-hover: #155dfc;
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --blue-bg: #1c1d4a;
+  --blue-ring: #1d3fa6;
+  --blue-ink: #8ec5ff;
+  --green-bg: #032e15;
+  --green-ring: #016630;
+  --green-ink: #7bf1a8;
+  --slate-bg: #020618;
+  --slate-ring: #1d293d;
+  --slate-ink: #cad5e2;
+  --violet-bg: #3c0366;
+  --violet-ring: #6e11b0;
+  --violet-ink: #dab2ff;
+  --red-bg: #460809;
+  --red-ring: #82181a;
+  --red-ink: #ffa2a2;
+  color-scheme: dark;
+}
+
+body[data-theme='contrast'] {
+  --page: #000000;
+  --surface: #000000;
+  --surface-border: #ffffff;
+  --field: #000000;
+  --soft: #000000;
+  --hover: #1a1a1a;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --text: #ffffff;
+  --text-2: #ffffff;
+  --text-3: #ffffff;
+  --text-4: #ffffff;
+  --brand: #ffff00;
+  --brand-hover: #ffff00;
+  --blue-bg: #000000;
+  --blue-ring: #ffffff;
+  --blue-ink: #ffffff;
+  --green-bg: #000000;
+  --green-ring: #ffffff;
+  --green-ink: #ffffff;
+  --slate-bg: #000000;
+  --slate-ring: #ffffff;
+  --slate-ink: #ffffff;
+  --violet-bg: #000000;
+  --violet-ring: #ffffff;
+  --violet-ink: #ffffff;
+  --red-bg: #000000;
+  --red-ring: #ffff00;
+  --red-ink: #ffff00;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  color: #1f2328;
-  background: #f6f7f9;
+  background: var(--page);
+  color: var(--text);
+  font: 14px/1.5 'Segoe UI', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-header {
+/* Mise en page : la carte des réunions en cours prend la place libre, l'historique en dessous. */
+.view {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: #fff;
-  border-bottom: 1px solid #d0d7de;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 14px;
 }
 
-nav {
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-panel);
+}
+
+.board {
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  padding: 10px 16px 16px;
+}
+
+.board.grow {
   flex: 1;
 }
 
-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 1rem;
+/* En-tête d'une carte : titre à gauche, boutons à droite. */
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  min-height: 36px;
 }
 
-.login {
-  max-width: 22rem;
-  margin-top: 4rem;
+.board-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Grand chiffre à droite : nombre de réunions en cours. */
+.stat {
+  min-width: 1.5em;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll {
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.lead {
+  margin: 2px 0 12px;
+  color: var(--text-3);
+}
+
+.board-head .lead {
+  margin: 0;
+}
+
+.hint {
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--text-3);
+}
+
+.no-top {
+  margin-top: 0;
+}
+
+.alert,
+.error {
+  margin: 8px 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--red-bg);
+  color: var(--red-ink);
+  box-shadow: 0 0 0 1px var(--red-ring) inset;
+}
+
+/* Boutons. Par défaut : bouton blanc bordé ; .primary : bleu plein ;
+   .danger : rouge clair ; .tone : pastille de couleur (voir les .tone-...). */
 button {
-  padding: 0.4rem 0.8rem;
-  border: 1px solid #1f5fbf;
-  border-radius: 4px;
-  background: #fff;
-  color: #1f5fbf;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 0 0 1px var(--line-strong) inset, 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: background 0.1s linear;
 }
 
-button[aria-current='page'],
-button[type='submit'] {
-  background: #1f5fbf;
-  color: #fff;
+button:hover {
+  background: var(--hover);
 }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Bouton qui ressemble à un lien (ouvrir une réunion). */
-button.link {
-  padding: 0;
-  border: none;
-  background: none;
-  text-decoration: underline;
-}
-
-:focus-visible {
-  outline: 3px solid #bf5f1f;
+button:focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button.primary {
+  background: var(--brand);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18) inset, 0 -2px 0 0 rgba(0, 0, 0, 0.05) inset;
+}
+
+button.primary:hover {
+  background: var(--brand-hover);
+}
+
+button.danger {
+  background: var(--red-bg);
+  color: var(--red-ink);
+  box-shadow: 0 0 0 1px var(--red-ring) inset;
+}
+
+button.tone {
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+  box-shadow: 0 0 0 1px var(--tone-ring) inset;
+}
+
+button.tone:hover {
+  filter: brightness(0.97);
+}
+
+.tone-blue {
+  --tone-bg: var(--blue-bg);
+  --tone-ring: var(--blue-ring);
+  --tone-ink: var(--blue-ink);
+}
+
+.tone-green {
+  --tone-bg: var(--green-bg);
+  --tone-ring: var(--green-ring);
+  --tone-ink: var(--green-ink);
+}
+
+.tone-slate {
+  --tone-bg: var(--slate-bg);
+  --tone-ring: var(--slate-ring);
+  --tone-ink: var(--slate-ink);
+}
+
+.tone-violet {
+  --tone-bg: var(--violet-bg);
+  --tone-ring: var(--violet-ring);
+  --tone-ink: var(--violet-ink);
+}
+
+/* Bouton avec seulement une icône (fermer, plier, se déconnecter). */
+button.btn-icon {
+  padding: 6px;
+  background: transparent;
+  color: var(--text-4);
+  box-shadow: none;
+}
+
+button.btn-icon:hover {
+  background: var(--hover);
+}
+
+button.btn-icon[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: var(--brand);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+button + button {
+  margin-left: 6px;
+}
+
+.actions button + button,
+.confirm-actions button + button {
+  margin-left: 0;
+}
+
+/* Pastille ronde avec un nombre (Historique, jours). */
+.badge {
+  display: inline-flex;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 0 0 1px var(--line) inset;
+}
+
+/* Tableaux : en-tête gris clair arrondi, ligne surlignée au survol. */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  padding: 8px 12px;
+  background: var(--soft);
+  color: var(--text-4);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+
+tbody tr:hover td {
+  background: var(--hover);
+}
+
+td.strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+
+/* Liste vide : icône dans un rond qui pulse, titre, explication. */
+.empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.empty p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--text-3);
+}
+
+.empty .empty-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.featured {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--text-3);
+  animation: halo 2s ease-out infinite;
+}
+
+@keyframes halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--text-3) 40%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+
+/* Fenêtres (<dialog>) : fond assombri, coins arrondis, petite animation d'ouverture. */
+.modal {
+  width: min(460px, calc(100vw - 32px));
+  max-height: 85vh;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  box-shadow: var(--shadow-pop), 0 0 0 1px var(--line);
+}
+
+.modal-wide {
+  width: min(820px, calc(100vw - 32px));
+}
+
+.modal-small {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+  animation: zoom 0.15s ease-out;
+}
+
+.modal::backdrop {
+  background: rgba(10, 13, 18, 0.7);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.modal-head h3 {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 14px 20px 18px;
+  overflow-y: auto;
+}
+
+@keyframes zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open],
+  .featured {
+    animation: none;
+  }
+}
+
+/* Fenêtre de confirmation. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px;
+}
+
+.confirm h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Fenêtre "À venir" : titre de jour, puis une ligne par réunion avec un trait bleu à gauche. */
+.day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 8px;
+  color: var(--text-4);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: left;
+  font-weight: 400;
+  box-shadow: 0 0 0 1px var(--line) inset;
+}
+
+button.row::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand);
+}
+
+.row-time,
+.row-main {
+  display: grid;
+  min-width: 0;
+}
+
+.row-time {
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+
+.row-time strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.row-time span,
+.row-main span {
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.row-main strong {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+/* Onglets dans une fenêtre : l'onglet choisi est souligné en bleu. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text-3);
+  box-shadow: none;
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--brand);
+  color: var(--text);
+}
+
+/* Formulaires. */
 form {
   display: grid;
-  gap: 0.75rem;
-  max-width: 28rem;
-  margin: 1.5rem 0;
+  gap: 12px;
 }
 
 form.inline {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  gap: 0.5rem;
-  max-width: none;
+  gap: 8px;
 }
 
 label {
   display: grid;
-  gap: 0.25rem;
+  gap: 4px;
+  color: var(--text-2);
+  font-weight: 600;
 }
 
 input,
-select {
-  padding: 0.4rem;
-  border: 1px solid #8c959f;
-  border-radius: 4px;
-  font: inherit;
-}
-
-table {
+select,
+textarea {
   width: 100%;
-  border-collapse: collapse;
-  background: #fff;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 0 0 1px var(--line-strong) inset, 0 1px 2px rgba(0, 0, 0, 0.05);
+  outline: none;
 }
 
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid #d0d7de;
-  text-align: left;
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent);
 }
 
-.error {
-  color: #b3261e;
+/* Page de connexion. */
+.login {
+  max-width: 24rem;
+  margin: 4rem auto;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-panel);
+}
+
+.login h1 {
+  margin-top: 0;
+}
+
+/* Boutons d'accès rapide sous le formulaire de connexion (localhost seulement). */
+.demo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  color: var(--text-3);
+}
+
+.results {
+  padding: 0;
+  list-style: none;
+}
+
+.results li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .transcript {
   white-space: pre-wrap;
-  padding: 1rem;
-  background: #fff;
-}
-
-button + button {
-  margin-left: 0.5rem;
+  line-height: 1.6;
 }

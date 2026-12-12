@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
+// Lance une action (créer, supprimer...), puis recharge la liste.
+// En cas d'erreur, le message de l'API s'affiche à la place.
+async function runAndReload(action, reload, setMessage) {
+  try {
+    await action();
+    setMessage('');
+    reload();
+  } catch (err) {
+    setMessage(err.message);
+  }
+}
+
 // F3 et F4 : équipes, puis pour l'équipe choisie ses canaux et ses membres.
 export default function AdminTeams() {
   const [teams, setTeams] = useState([]);
@@ -15,16 +27,7 @@ export default function AdminTeams() {
     load();
   }, []);
 
-  // Petite aide : lance une action, recharge, et affiche l'erreur éventuelle.
-  async function run(action) {
-    try {
-      await action();
-      setMessage('');
-      load();
-    } catch (err) {
-      setMessage(err.message);
-    }
-  }
+  const run = (action) => runAndReload(action, load, setMessage);
 
   function createTeam(event) {
     event.preventDefault();
@@ -34,7 +37,6 @@ export default function AdminTeams() {
 
   return (
     <section>
-      <h1>Équipes</h1>
       {message && <p role="alert" className="error">{message}</p>}
       <ul>
         {teams.map((team) => (
@@ -46,7 +48,7 @@ export default function AdminTeams() {
       </ul>
       <form onSubmit={createTeam} className="inline">
         <label>Nouvelle équipe<input value={newTeam} onChange={(e) => setNewTeam(e.target.value)} required /></label>
-        <button type="submit">Créer</button>
+        <button type="submit" className="primary">Créer</button>
       </form>
       {selected && <TeamDetail key={selected.id} team={selected} />}
     </section>
@@ -69,15 +71,7 @@ function TeamDetail({ team }) {
   }
   useEffect(() => { load(); }, []);
 
-  async function run(action) {
-    try {
-      await action();
-      setMessage('');
-      load();
-    } catch (err) {
-      setMessage(err.message);
-    }
-  }
+  const run = (action) => runAndReload(action, load, setMessage);
 
   function addChannel(event) {
     event.preventDefault();
@@ -105,7 +99,7 @@ function TeamDetail({ team }) {
       </ul>
       <form onSubmit={addChannel} className="inline">
         <label>Nouveau canal<input value={channelName} onChange={(e) => setChannelName(e.target.value)} required /></label>
-        <button type="submit">Ajouter</button>
+        <button type="submit" className="primary">Ajouter</button>
       </form>
       <h3>Membres</h3>
       <ul>
@@ -124,7 +118,7 @@ function TeamDetail({ team }) {
             {users.map((u) => <option key={u.id} value={u.id}>{u.display_name}</option>)}
           </select>
         </label>
-        <button type="submit">Ajouter</button>
+        <button type="submit" className="primary">Ajouter</button>
       </form>
     </div>
   );

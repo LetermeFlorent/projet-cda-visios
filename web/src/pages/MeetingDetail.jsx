@@ -1,25 +1,43 @@
 import { useEffect, useState } from 'react';
 import { api, formatDate } from '../api.js';
+import Tabs from '../components/Tabs.jsx';
+import EditMeeting from './EditMeeting.jsx';
+import Confirm from '../components/Confirm.jsx';
 
-// Détail d'une réunion : infos, envoi du bot (F7), suivi (F8), texte et résumé (F9),
-// modification et suppression (F6) pour son créateur ou un admin.
-export default function MeetingDetail({ id, user, onDeleted }) {
+// Les états d'un passage du bot, écrits en français pour l'affichage.
+const STATUS_LABELS = {
+  planned: 'prévu',
+  running: 'en cours',
+  done: 'terminé',
+  failed: 'échoué',
+};
+
+// Détail d'une réunion, en trois sous-onglets :
+// infos et bot (F7, F8), texte et résumé (F9), modification (F6, créateur ou admin).
+export default function MeetingDetail({ id, user, onTitle, onDeleted }) {
+  const [tab, setTab] = useState('info');
   const [meeting, setMeeting] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [transcript, setTranscript] = useState(null);
   const [message, setMessage] = useState('');
+  // true pendant que la fenêtre "Supprimer ?" est ouverte.
+  const [asking, setAsking] = useState(false);
 
   // Charge tout ce qui concerne la réunion. Le texte peut ne pas exister encore.
   async function load() {
     try {
-      setMeeting(await api('GET', `/api/meetings/${id}`));
+      const found = await api('GET', `/api/meetings/${id}`);
+      setMeeting(found);
+      onTitle(found.title);
       setSessions(await api('GET', `/api/meetings/${id}/bot-sessions`));
       setTranscript(await api('GET', `/api/meetings/${id}/transcript`).catch(() => null));
     } catch (err) {
       setMessage(err.message);
     }
   }
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => {
+    load();
+  }, [id]);
 
   async function sendBot() {
     try {
@@ -31,8 +49,10 @@ export default function MeetingDetail({ id, user, onDeleted }) {
     }
   }
 
-  async function remove() {
-    if (!window.confirm('Supprimer cette réunion ?')) return;
+  // Appelée par la fenêtre de confirmation : on ne supprime que si l'utilisateur a dit oui.
+  async function remove(confirmed) {
+    setAsking(false);
+    if (!confirmed) return;
     try {
       await api('DELETE', `/api/meetings/${id}`);
       onDeleted();
@@ -44,89 +64,62 @@ export default function MeetingDetail({ id, user, onDeleted }) {
   if (!meeting) return <p role="alert">{message || 'Chargement...'}</p>;
 
   const canEdit = user.role === 'admin' || meeting.created_by === user.id;
+  const tabs = [['info', 'Infos et bot'], ['text', 'Texte']];
+  if (canEdit) tabs.push(['edit', 'Modifier']);
 
   return (
-    <section>
-      <h1>{meeting.title}</h1>
-      <p>
-        {meeting.team_name}, canal {meeting.channel_name}<br />
-        Du {formatDate(meeting.starts_at)} au {formatDate(meeting.ends_at)}
+    <>
+      <p className="muted no-top">
+        {meeting.team_name}, canal {meeting.channel_name} : du {formatDate(meeting.starts_at)} au{' '}
+        {formatDate(meeting.ends_at)}
       </p>
+      <Tabs tabs={tabs} current={tab} onChange={setTab} />
       {message && <p role="status">{message}</p>}
-      <button onClick={sendBot}>Envoyer le bot</button>
-      {canEdit && <button onClick={remove}>Supprimer la réunion</button>}
 
-      <h2>Passages du bot</h2>
-      {sessions.length === 0 && <p>Aucun.</p>}
-      <ul>
-        {sessions.map((s) => (
-          <li key={s.id}>
-            {formatDate(s.requested_at)} : {s.status}
-            {s.failure_reason && ` (${s.failure_reason})`}
-          </li>
-        ))}
-      </ul>
+      {tab === 'info' && (
+        <>
+          <p className="lead">Envoyez le bot pour qu'il enregistre la réunion : chaque passage s'affiche en dessous avec son état.</p>
+          <p>
+            <button className="primary" onClick={sendBot}>Envoyer le bot</button>
+          </p>
+          <h3>Passages du bot</h3>
+          {sessions.length === 0 && <p>Aucun.</p>}
+          <ul>
+            {sessions.map((s) => (
+              <li key={s.id}>
+                {formatDate(s.requested_at)} : {STATUS_LABELS[s.status]}
+                {s.failure_reason && ` (${s.failure_reason})`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
-      <h2>Texte de la réunion</h2>
-      {transcript ? (
+      {tab === 'text' && <p className="lead">Le texte écrit par le bot pendant la réunion, avec son résumé.</p>}
+      {tab === 'text' && (transcript ? (
         <>
           {transcript.summary && <p><strong>Résumé :</strong> {transcript.summary}</p>}
           <p className="transcript">{transcript.content}</p>
         </>
       ) : (
         <p>Pas encore de texte.</p>
+      ))}
+
+      {tab === 'edit' && (
+        <>
+          <p className="lead">Changez le titre ou l'horaire. Une réunion déjà terminée ne peut plus être modifiée.</p>
+          <EditMeeting meeting={meeting} onSaved={load} />
+          <button className="danger" onClick={() => setAsking(true)}>Supprimer la réunion</button>
+          {asking && (
+            <Confirm
+              title="Supprimer cette réunion ?"
+              text="La réunion, les passages du bot et le texte seront effacés. Impossible de revenir en arrière."
+              button="Supprimer"
+              onAnswer={remove}
+            />
+          )}
+        </>
       )}
-
-      {canEdit && <EditMeeting meeting={meeting} onSaved={load} />}
-    </section>
-  );
-}
-
-// Convertit une date de la base au format attendu par un champ datetime-local.
-function toInputValue(value) {
-  const date = new Date(value);
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 16);
-}
-
-function EditMeeting({ meeting, onSaved }) {
-  const [title, setTitle] = useState(meeting.title);
-  const [startsAt, setStartsAt] = useState(toInputValue(meeting.starts_at));
-  const [endsAt, setEndsAt] = useState(toInputValue(meeting.ends_at));
-  const [message, setMessage] = useState('');
-
-  async function submit(event) {
-    event.preventDefault();
-    try {
-      await api('PUT', `/api/meetings/${meeting.id}`, {
-        title,
-        startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
-      });
-      setMessage('Réunion modifiée.');
-      onSaved();
-    } catch (err) {
-      setMessage(err.message);
-    }
-  }
-
-  return (
-    <form onSubmit={submit}>
-      <h2>Modifier</h2>
-      <label>
-        Titre
-        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
-      </label>
-      <label>
-        Début
-        <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required />
-      </label>
-      <label>
-        Fin
-        <input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} required />
-      </label>
-      {message && <p role="status">{message}</p>}
-      <button type="submit">Enregistrer</button>
-    </form>
+    </>
   );
 }

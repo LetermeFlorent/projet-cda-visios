@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
+// Les rôles de la base, écrits en français pour l'affichage.
+const ROLE_LABELS = { admin: 'Admin', trainer: 'Formateur' };
+
 // F2 : liste des utilisateurs, création, activation et désactivation.
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
@@ -42,7 +45,6 @@ export default function AdminUsers() {
 
   return (
     <section>
-      <h1>Utilisateurs</h1>
       <table>
         <thead>
           <tr><th>Nom</th><th>Email</th><th>Rôle</th><th>État</th></tr>
@@ -52,7 +54,7 @@ export default function AdminUsers() {
             <tr key={u.id}>
               <td>{u.display_name}</td>
               <td>{u.email}</td>
-              <td>{u.role}</td>
+              <td>{ROLE_LABELS[u.role]}</td>
               <td>
                 <button onClick={() => toggleActive(u)}>{u.active ? 'Désactiver' : 'Réactiver'}</button>
               </td>
@@ -61,7 +63,7 @@ export default function AdminUsers() {
         </tbody>
       </table>
       <form onSubmit={create}>
-        <h2>Nouvel utilisateur</h2>
+        <h3>Nouvel utilisateur</h3>
         <label>Nom<input value={form.displayName} onChange={(e) => change('displayName', e.target.value)} required /></label>
         <label>Email<input type="email" value={form.email} onChange={(e) => change('email', e.target.value)} required /></label>
         <label>Mot de passe<input type="password" value={form.password} onChange={(e) => change('password', e.target.value)} required autoComplete="new-password" /></label>
@@ -73,7 +75,7 @@ export default function AdminUsers() {
           </select>
         </label>
         {message && <p role="status">{message}</p>}
-        <button type="submit">Créer</button>
+        <button type="submit" className="primary">Créer</button>
       </form>
     </section>
   );

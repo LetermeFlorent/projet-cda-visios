@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
-// Tableau de bord admin (F11) : réunions et minutes enregistrées par équipe et par mois.
-export default function Stats() {
+// Onglet "Statistiques", réservé à l'admin (F11) : réunions et minutes enregistrées par équipe et par mois.
+export default function Stats({ user }) {
   const [year, setYear] = useState(new Date().getFullYear());
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (user.role !== 'admin') return;
     api('GET', `/api/stats?year=${year}`).then(setRows).catch((err) => setError(err.message));
   }, [year]);
 
+  if (user.role !== 'admin') return <p>Réservé aux administrateurs.</p>;
+
   return (
     <section>
-      <h1>Statistiques</h1>
       <label>
         Année
         <input type="number" value={year} onChange={(e) => setYear(e.target.value)} min="2000" max="2100" />
