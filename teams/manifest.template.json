@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.30/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.30",
+  "version": "1.0.0",
+  "id": "1ee367ff-9189-4d70-9341-4b57ec6d2fd4",
+  "developer": {
+    "name": "IPMS",
+    "websiteUrl": "https://www.ipms.fr",
+    "privacyUrl": "APP_URL/privacy.html",
+    "termsOfUseUrl": "APP_URL/terms.html"
+  },
+  "name": {
+    "short": "Visios IPMS",
+    "full": "Visios IPMS : textes et résumés des réunions"
+  },
+  "description": {
+    "short": "Envoie un bot dans vos réunions et retrouve leur texte.",
+    "full": "Visios IPMS liste les réunions de vos équipes, envoie un bot qui les enregistre, puis affiche leur texte et leur résumé. On peut chercher dans les anciennes réunions."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#5B5FC7",
+  "staticTabs": [
+    {
+      "entityId": "meetings",
+      "name": "Réunions",
+      "contentUrl": "APP_URL/",
+      "websiteUrl": "APP_URL/",
+      "scopes": [
+        "personal"
+      ]
+    }
+  ],
+  "validDomains": [
+    "APP_DOMAIN"
+  ]
+}

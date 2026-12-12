@@ -15,7 +15,7 @@ Je garde un outil seulement quand écrire la même chose à la main serait plus 
 | Base de données | PostgreSQL 17, pilote `pg` (sans ORM) | SQL avec paramètres ; règles R1, R3, R4, R6, R10 tenues par la base |
 | Validation | Petites fonctions dans `api/src/validation.js` | De simples lignes `if`, rien de plus à apprendre |
 | Mots de passe | `argon2` (Argon2id) | Contrainte de la partie 2 |
-| Connexion | `express-session`, session gardée dans la mémoire du serveur, cookie `HttpOnly` + `SameSite=Strict`, 8 h | Le serveur se souvient de qui est connecté ; l'utilisateur est relu à chaque requête, donc un compte désactivé (R8) est refusé tout de suite |
+| Connexion | Jeton aléatoire gardé 8 h dans la mémoire du serveur, envoyé en `Authorization: Bearer` et stocké dans le navigateur | Marche dans le cadre Teams, où les cookies comptent comme tiers ; l'utilisateur est relu à chaque requête, donc un compte désactivé (R8) est refusé tout de suite |
 | En-têtes de sécurité | `helmet` | Une ligne pour les protections HTTP habituelles |
 | Limite de connexion | `express-rate-limit`, 5 essais par minute par IP | OWASP A07 |
 | Tâche quotidienne | `setInterval` une fois par jour dans le processus de l'API | Intégré à Node |
@@ -56,7 +56,7 @@ api/
   src/
     server.js          lance Express, branche les routes
     db.js              connexions à la base, query(), transaction()
-    session.js         mémoire des connexions, requireLogin, requireAdmin, requireBotToken
+    session.js         jetons de connexion, requireLogin, requireAdmin, requireBotToken
     errors.js          HttpError et gestion des erreurs
     validation.js      contrôle des données reçues
     rules.js           règles métier sans base de données
@@ -70,9 +70,12 @@ api/
   test/                fichiers de tests node --test
 web/
   src/
-    main.jsx, App.jsx  démarrage, menu, utilisateur connecté
-    api.js             une fonction fetch commune
-    pages/             un fichier par page
+    main.jsx, App.jsx  démarrage, page principale, fenêtre ouverte
+    api.js             une fonction fetch avec le jeton de connexion
+    teams.js           démarrage dans Teams et thème
+    components/        fenêtre, confirmation, icônes, onglets, message vide
+    pages/             un fichier par carte ou contenu de fenêtre
+teams/                 paquet de l'application Teams (manifest, icônes, build.sh, README)
 db/                    schema.sql, seed.sql, test.sql
 docker-compose.yml     base de données
 ```
@@ -101,20 +104,20 @@ Les listes sont paginées (20 par page, contrainte d'écoconception).
 
 Le vrai bot Teams est hors du périmètre. Le script `api/scripts/fake-bot.js` joue son rôle.
 Il demande à l'API les sessions prévues dont la réunion a commencé, démarre chacune, puis envoie un texte d'exemple.
-Il utilise son propre jeton secret (`BOT_TOKEN`), comparé en temps constant, jamais un cookie d'utilisateur.
+Il utilise son propre jeton secret (`BOT_TOKEN`), comparé en temps constant, jamais un jeton d'utilisateur.
 
 ## Sécurité (revue OWASP Top 10)
 
 | Risque | Réponse |
 |---|---|
 | A01 Broken access control | `requireLogin` et `requireAdmin` sur les routes ; filtre par équipe en SQL (R7) |
-| A02 Cryptographic failures | Argon2id ; secret de session dans `.env` ; HTTPS en production |
+| A02 Cryptographic failures | Argon2id ; jetons de connexion aléatoires ; HTTPS (certificat local sur ce PC) |
 | A03 Injection | Paramètres `pg` seulement ; chaque saisie vérifiée ; React échappe l'affichage |
 | A04 Insecure design | Règles R3, R4 tenues par des index uniques dans la base |
 | A05 Security misconfiguration | En-têtes `helmet`, aucune pile d'erreur envoyée au client |
 | A07 Authentication failures | 5 essais de connexion par minute ; même message pour un mauvais e-mail, un mauvais mot de passe ou un compte désactivé |
 | A08 Integrity failures | `npm ci` avec les fichiers de verrouillage |
-| CSRF | Cookie `SameSite=Strict`, API en JSON seulement |
+| CSRF | Pas de cookie : le jeton est envoyé par la page elle-même, API en JSON seulement |
 
 ## Tests
 
@@ -123,6 +126,14 @@ Il utilise son propre jeton secret (`BOT_TOKEN`), comparé en temps constant, ja
 | Unitaire | `node --test` | `rules.js` (R1, R2, R5, droits de modification, pages) et `validation.js` |
 | Base de données | `db/test.sql` | Contraintes et index uniques (R1, R3, R4, R10) |
 | Manuel | curl et le navigateur | Chaque route avec des comptes admin et formateur |
+
+## Application Teams
+
+Le site est une application Teams personnelle avec un onglet. Son look suit l'application officielle Visios IPMS.
+Une carte montre les réunions en cours et l'historique est en dessous.
+Le reste s'ouvre dans des fenêtres au-dessus de la page : à venir, nouvelle réunion, recherche, administration, statistiques, une réunion.
+Chaque carte, fenêtre et onglet commence par une phrase qui dit à quoi il sert.
+`teams/build.sh <adresse https>` construit le paquet. `teams/README.md` explique comment le lancer sur ce PC.
 
 ## Lancer le projet
 
