@@ -3,7 +3,7 @@ const v = require('../validation');
 const { requireBotToken } = require('../session');
 const botService = require('../services/botService');
 
-// Routes appelées par le bot (scripts/fake-bot.js), protégées par son jeton secret.
+// routes du bot, protégées par son jeton
 const router = express.Router();
 router.use(requireBotToken);
 

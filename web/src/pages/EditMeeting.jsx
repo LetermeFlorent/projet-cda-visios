@@ -1,20 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import GuestPicker from '../components/GuestPicker.jsx';
 
-// Convertit une date de la base au format attendu par un champ datetime-local
-// (heure locale, sans secondes : "2026-03-01T10:00").
+// format datetime-local
 function toInputValue(value) {
   const date = new Date(value);
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0, 16);
 }
 
-// Formulaire de modification d'une réunion (F6).
+// modif d'une réunion (F6)
 export default function EditMeeting({ meeting, onSaved }) {
   const [title, setTitle] = useState(meeting.title);
   const [startsAt, setStartsAt] = useState(toInputValue(meeting.starts_at));
   const [endsAt, setEndsAt] = useState(toInputValue(meeting.ends_at));
+  const [guestIds, setGuestIds] = useState(meeting.guests.map((g) => g.id));
+  const [people, setPeople] = useState([]);
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    api('GET', '/api/users/choices').then(setPeople).catch((err) => setMessage(err.message));
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -23,6 +29,7 @@ export default function EditMeeting({ meeting, onSaved }) {
         title,
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
+        guestIds,
       });
       setMessage('Réunion modifiée.');
       onSaved();
@@ -45,6 +52,7 @@ export default function EditMeeting({ meeting, onSaved }) {
         Fin
         <input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} required />
       </label>
+      <GuestPicker people={people.filter((p) => p.id !== meeting.organizer_id)} chosen={guestIds} onChange={setGuestIds} />
       {message && <p role="status">{message}</p>}
       <button type="submit" className="primary">Enregistrer</button>
     </form>

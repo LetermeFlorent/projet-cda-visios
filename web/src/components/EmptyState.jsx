@@ -1,6 +1,6 @@
 import Icon from './Icon.jsx';
 
-// Message centré quand une liste est vide : une icône dans un rond qui pulse, un titre, une explication.
+// message quand la liste est vide
 export default function EmptyState({ title, text }) {
   return (
     <div className="empty">

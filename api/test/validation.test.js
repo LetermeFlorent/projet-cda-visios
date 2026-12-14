@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const v = require('../src/validation');
 
-// Tests des contrôles de src/validation.js : une donnée mauvaise donne une erreur 400.
+// tests de validation.js
 
 test('texte obligatoire', () => {
   assert.strictEqual(v.requireText('  Cours  ', 'title'), 'Cours');
@@ -29,6 +29,18 @@ test('date', () => {
 });
 
 test('rôle', () => {
-  assert.strictEqual(v.requireOneOf('admin', ['admin', 'trainer'], 'role'), 'admin');
-  assert.throws(() => v.requireOneOf('chef', ['admin', 'trainer'], 'role'), { status: 400 });
+  assert.strictEqual(v.requireOneOf('admin', ['admin', 'user', 'blocked'], 'role'), 'admin');
+  assert.throws(() => v.requireOneOf('chef', ['admin', 'user', 'blocked'], 'role'), { status: 400 });
+});
+
+test('liste d\'invités', () => {
+  assert.deepStrictEqual(v.idList(undefined, 'guestIds'), []);
+  assert.deepStrictEqual(v.idList(['2', 3], 'guestIds'), [2, 3]);
+  assert.throws(() => v.idList('2', 'guestIds'), { status: 400 });
+  assert.throws(() => v.idList([0], 'guestIds'), { status: 400 });
+});
+
+test('oui ou non', () => {
+  assert.strictEqual(v.requireBoolean(false, 'summary'), false);
+  assert.throws(() => v.requireBoolean('oui', 'summary'), { status: 400 });
 });

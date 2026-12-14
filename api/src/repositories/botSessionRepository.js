@@ -1,10 +1,9 @@
 const { query } = require('../db');
 
-// Requêtes SQL sur les passages du bot (bot_session).
-// R3 (un seul bot actif par réunion) et R4 (un seul bot en cours sur le serveur)
-// sont tenues par deux index uniques de la base : si on les viole, PostgreSQL refuse.
+// requêtes sur les passages du bot, R3 et R4 tenues par la base
 
-const SESSION_COLUMNS = 'id, meeting_id, requested_by, status, failure_reason, requested_at, started_at, ended_at';
+const SESSION_COLUMNS = `id, meeting_id, requested_by, want_transcript, want_summary,
+  status, failure_reason, requested_at, started_at, ended_at`;
 
 async function listForMeeting(meetingId) {
   return query(
@@ -18,18 +17,29 @@ async function findById(id) {
   return rows[0];
 }
 
-async function create(meetingId, userId) {
+async function create(meetingId, userId, { transcript, summary }) {
   const rows = await query(
-    `INSERT INTO bot_session (meeting_id, requested_by) VALUES ($1, $2) RETURNING ${SESSION_COLUMNS}`,
-    [meetingId, userId],
+    `INSERT INTO bot_session (meeting_id, requested_by, want_transcript, want_summary)
+     VALUES ($1, $2, $3, $4)
+     RETURNING ${SESSION_COLUMNS}`,
+    [meetingId, userId, transcript, summary],
   );
   return rows[0];
 }
 
-// Sessions prévues dont la réunion a commencé : le bot doit y aller maintenant.
+// annuler seulement si encore planned
+async function deletePlanned(meetingId) {
+  const rows = await query(
+    `DELETE FROM bot_session WHERE meeting_id = $1 AND status = 'planned' RETURNING id`,
+    [meetingId],
+  );
+  return rows.length;
+}
+
+// sessions à lancer maintenant
 async function listDue() {
   return query(
-    `SELECT s.id, s.meeting_id
+    `SELECT s.id, s.meeting_id, s.want_transcript, s.want_summary
      FROM bot_session s
      JOIN meeting m ON m.id = s.meeting_id
      WHERE s.status = 'planned' AND m.starts_at <= now()
@@ -57,9 +67,9 @@ async function markFailed(id, reason) {
   return rows[0];
 }
 
-// Reçoit la connexion d'une transaction : appelé en même temps que l'ajout du texte.
+// appelé dans la transaction de finish
 async function markDone(client, id) {
   await client.query(`UPDATE bot_session SET status = 'done', ended_at = now() WHERE id = $1`, [id]);
 }
 
-module.exports = { listForMeeting, findById, create, listDue, markRunning, markFailed, markDone };
+module.exports = { listForMeeting, findById, create, deletePlanned, listDue, markRunning, markFailed, markDone };

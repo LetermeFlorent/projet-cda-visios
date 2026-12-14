@@ -1,29 +1,20 @@
 import { useEffect, useState } from 'react';
-import { api, formatDate } from '../api.js';
+import { api, formatDate, STATUS_LABELS, wantedLabel } from '../api.js';
 import Tabs from '../components/Tabs.jsx';
-import EditMeeting from './EditMeeting.jsx';
 import Confirm from '../components/Confirm.jsx';
+import RecordChoice from '../components/RecordChoice.jsx';
+import EditMeeting from './EditMeeting.jsx';
 
-// Les états d'un passage du bot, écrits en français pour l'affichage.
-const STATUS_LABELS = {
-  planned: 'prévu',
-  running: 'en cours',
-  done: 'terminé',
-  failed: 'échoué',
-};
-
-// Détail d'une réunion, en trois sous-onglets :
-// infos et bot (F7, F8), texte et résumé (F9), modification (F6, créateur ou admin).
-export default function MeetingDetail({ id, user, onTitle, onDeleted }) {
+// détail d'une réunion pour l'admin
+export default function MeetingDetail({ id, onTitle, onDeleted }) {
   const [tab, setTab] = useState('info');
   const [meeting, setMeeting] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [transcript, setTranscript] = useState(null);
   const [message, setMessage] = useState('');
-  // true pendant que la fenêtre "Supprimer ?" est ouverte.
   const [asking, setAsking] = useState(false);
 
-  // Charge tout ce qui concerne la réunion. Le texte peut ne pas exister encore.
+  // le fichier peut manquer
   async function load() {
     try {
       const found = await api('GET', `/api/meetings/${id}`);
@@ -39,17 +30,16 @@ export default function MeetingDetail({ id, user, onTitle, onDeleted }) {
     load();
   }, [id]);
 
-  async function sendBot() {
+  async function bot(method, body, done) {
     try {
-      await api('POST', `/api/meetings/${id}/bot-sessions`);
-      setMessage('Bot envoyé.');
+      await api(method, `/api/meetings/${id}/bot-sessions`, body);
+      setMessage(done);
       load();
     } catch (err) {
       setMessage(err.message);
     }
   }
 
-  // Appelée par la fenêtre de confirmation : on ne supprime que si l'utilisateur a dit oui.
   async function remove(confirmed) {
     setAsking(false);
     if (!confirmed) return;
@@ -63,31 +53,33 @@ export default function MeetingDetail({ id, user, onTitle, onDeleted }) {
 
   if (!meeting) return <p role="alert">{message || 'Chargement...'}</p>;
 
-  const canEdit = user.role === 'admin' || meeting.created_by === user.id;
-  const tabs = [['info', 'Infos et bot'], ['text', 'Texte']];
-  if (canEdit) tabs.push(['edit', 'Modifier']);
+  const guests = meeting.guests.map((g) => g.name).join(', ') || 'aucun';
 
   return (
     <>
       <p className="muted no-top">
-        {meeting.team_name}, canal {meeting.channel_name} : du {formatDate(meeting.starts_at)} au{' '}
-        {formatDate(meeting.ends_at)}
+        Organisée par {meeting.organizer_name}, du {formatDate(meeting.starts_at)} au {formatDate(meeting.ends_at)}.
+        Invités : {guests}.
       </p>
-      <Tabs tabs={tabs} current={tab} onChange={setTab} />
+      <Tabs tabs={[['info', 'Infos et bot'], ['text', 'Fichier'], ['edit', 'Modifier']]} current={tab} onChange={setTab} />
       {message && <p role="status">{message}</p>}
 
       {tab === 'info' && (
         <>
-          <p className="lead">Envoyez le bot pour qu'il enregistre la réunion : chaque passage s'affiche en dessous avec son état.</p>
-          <p>
-            <button className="primary" onClick={sendBot}>Envoyer le bot</button>
-          </p>
+          <p className="lead">Envoyez le bot pour qu'il écrive le texte et/ou le résumé : chaque passage s'affiche en dessous avec son état.</p>
+          {meeting.organizer_blocked && <p className="alert">L'organisateur est sur la liste noire : le bot n'ira pas.</p>}
+          {!meeting.organizer_blocked && meeting.bot_status === 'planned' && (
+            <p><button onClick={() => bot('DELETE', undefined, 'Demande annulée.')}>Annuler le bot prévu</button></p>
+          )}
+          {!meeting.organizer_blocked && !['planned', 'running'].includes(meeting.bot_status) && (
+            <RecordChoice button="Envoyer le bot" onSend={(choice) => bot('POST', choice, 'Bot envoyé.')} />
+          )}
           <h3>Passages du bot</h3>
           {sessions.length === 0 && <p>Aucun.</p>}
           <ul>
             {sessions.map((s) => (
               <li key={s.id}>
-                {formatDate(s.requested_at)} : {STATUS_LABELS[s.status]}
+                {formatDate(s.requested_at)} : {STATUS_LABELS[s.status]}, {wantedLabel(s).toLowerCase()}
                 {s.failure_reason && ` (${s.failure_reason})`}
               </li>
             ))}
@@ -95,25 +87,25 @@ export default function MeetingDetail({ id, user, onTitle, onDeleted }) {
         </>
       )}
 
-      {tab === 'text' && <p className="lead">Le texte écrit par le bot pendant la réunion, avec son résumé.</p>}
+      {tab === 'text' && <p className="lead">Ce que le bot a écrit pendant la réunion : le résumé et/ou le texte complet.</p>}
       {tab === 'text' && (transcript ? (
         <>
           {transcript.summary && <p><strong>Résumé :</strong> {transcript.summary}</p>}
-          <p className="transcript">{transcript.content}</p>
+          {transcript.content && <p className="transcript">{transcript.content}</p>}
         </>
       ) : (
-        <p>Pas encore de texte.</p>
+        <p>Pas encore de fichier.</p>
       ))}
 
       {tab === 'edit' && (
         <>
-          <p className="lead">Changez le titre ou l'horaire. Une réunion déjà terminée ne peut plus être modifiée.</p>
+          <p className="lead">Changez le titre, l'horaire ou les invités.</p>
           <EditMeeting meeting={meeting} onSaved={load} />
           <button className="danger" onClick={() => setAsking(true)}>Supprimer la réunion</button>
           {asking && (
             <Confirm
               title="Supprimer cette réunion ?"
-              text="La réunion, les passages du bot et le texte seront effacés. Impossible de revenir en arrière."
+              text="La réunion, les passages du bot et les fichiers seront effacés. Impossible de revenir en arrière."
               button="Supprimer"
               onAnswer={remove}
             />

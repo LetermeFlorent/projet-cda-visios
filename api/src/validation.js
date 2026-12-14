@@ -1,8 +1,6 @@
 const { HttpError } = require('./errors');
 
-// Petites fonctions de contrôle des données envoyées par le navigateur.
-// Chacune renvoie la valeur propre, ou lance une erreur 400 avec un message clair.
-// Règle de sécurité : on ne fait jamais confiance à ce qui vient du client.
+// contrôle des données du client, erreur 400 sinon
 
 function requireText(value, field, maxLength = 200) {
   if (typeof value !== 'string' || value.trim() === '' || value.length > maxLength) {
@@ -24,7 +22,6 @@ function requireEmail(value) {
   return email;
 }
 
-// Un identifiant est un nombre entier positif (1, 2, 3...).
 function requireId(value, field) {
   const number = Number(value);
   if (!Number.isInteger(number) || number < 1) {
@@ -36,6 +33,22 @@ function requireId(value, field) {
 function optionalId(value, field) {
   if (value === undefined || value === null || value === '') return null;
   return requireId(value, field);
+}
+
+// invités : 100 au plus
+function idList(value, field) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 100) {
+    throw new HttpError(400, `Le champ "${field}" doit être une liste d'identifiants.`);
+  }
+  return value.map((item) => requireId(item, field));
+}
+
+function requireBoolean(value, field) {
+  if (typeof value !== 'boolean') {
+    throw new HttpError(400, `Le champ "${field}" doit valoir true ou false.`);
+  }
+  return value;
 }
 
 function requireDate(value, field) {
@@ -58,16 +71,7 @@ function requireOneOf(value, allowed, field) {
   return value;
 }
 
-function optionalBoolean(value, field) {
-  if (value === undefined) return null;
-  if (typeof value !== 'boolean') {
-    throw new HttpError(400, `Le champ "${field}" doit valoir true ou false.`);
-  }
-  return value;
-}
-
-// Numéro de page des listes (1 par défaut). Les listes sont coupées par pages
-// de 20 lignes pour garder des réponses légères (éco-conception).
+// pages de 20 lignes
 function pageNumber(value) {
   if (value === undefined || value === '') return 1;
   return requireId(value, 'page');
@@ -82,6 +86,7 @@ module.exports = {
   requireDate,
   optionalDate,
   requireOneOf,
-  optionalBoolean,
+  idList,
+  requireBoolean,
   pageNumber,
 };

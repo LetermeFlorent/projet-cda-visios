@@ -3,14 +3,18 @@ const v = require('../validation');
 const { requireLogin, requireAdmin } = require('../session');
 const userService = require('../services/userService');
 
-// F2 : gestion des utilisateurs, toutes les routes sont réservées à l'admin.
+// F2 : admin seulement
 const router = express.Router();
 router.use(requireLogin, requireAdmin);
 
-const ROLES = ['admin', 'trainer'];
+const ROLES = ['admin', 'user', 'blocked'];
 
 router.get('/', async (req, res) => {
   res.json(await userService.list(v.pageNumber(req.query.page)));
+});
+
+router.get('/choices', async (req, res) => {
+  res.json(await userService.listChoices());
 });
 
 router.post('/', async (req, res) => {
@@ -23,12 +27,10 @@ router.post('/', async (req, res) => {
   res.status(201).json(user);
 });
 
-// Modifier le nom, le rôle, ou désactiver le compte (active: false). Champs facultatifs.
 router.patch('/:id', async (req, res) => {
-  const user = await userService.update(v.requireId(req.params.id, 'id'), {
+  const user = await userService.update(req.user, v.requireId(req.params.id, 'id'), {
     displayName: v.optionalText(req.body.displayName, 'displayName', 100),
     role: req.body.role === undefined ? null : v.requireOneOf(req.body.role, ROLES, 'role'),
-    active: v.optionalBoolean(req.body.active, 'active'),
   });
   res.json(user);
 });

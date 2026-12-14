@@ -1,13 +1,15 @@
 # Visios IPMS
 
 C'est une application web qui envoie un bot dans les réunions Microsoft Teams. Elle garde le texte et le résumé de chaque réunion.
-Un formateur voit seulement les réunions de ses équipes. L'équipe administrative voit tout.
+Un utilisateur voit seulement les réunions qu'il organise ou où il est invité. Il choisit le texte, le résumé ou les deux.
+L'administrateur voit tout et gère les accès et la liste noire.
 Je l'ai faite pour le titre CDA (Concepteur Développeur d'Applications).
 
 ## Technologies
 
 J'utilise React 19 et Vite pour le site, Node.js avec Express 5 pour l'API et PostgreSQL 17 pour les données.
-Le bot est simulé par `api/scripts/fake-bot.js`.
+Le bot est simulé par `api/scripts/fake-bot.js`. Les vrais bots d'enregistrement sont des abonnements payants liés à l'entreprise.
+Je ne peux donc pas les utiliser pour ce projet.
 
 ## Lancement
 

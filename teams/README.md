@@ -1,7 +1,7 @@
 # Application Teams
 
-L'application s'ouvre dans Teams comme une application personnelle avec quatre onglets. Teams charge
-chaque onglet depuis le serveur de l'application, donc le serveur doit répondre en HTTPS.
+L'application s'ouvre dans Teams comme une application personnelle avec un seul onglet. Teams charge
+l'onglet depuis le serveur de l'application, donc le serveur doit répondre en HTTPS.
 
 ## La lancer sur ce PC seulement
 
@@ -22,5 +22,5 @@ Il y a cinq étapes. Les deux dernières sont à refaire si l'adresse change.
 4. Construire le paquet : `sh teams/build.sh https://localhost:3000`.
 5. Dans Teams : Applications, Gérer vos applications, Charger une application, puis choisir `teams/visios-ipms.zip`.
 
-Les onglets marchent seulement sur le PC où tourne le serveur. Pour l'ouvrir à tout le monde, il faut
+L'onglet marche seulement sur le PC où tourne le serveur. Pour l'ouvrir à tout le monde, il faut
 mettre l'application sur un serveur avec une adresse HTTPS publique et refaire le paquet avec cette adresse.

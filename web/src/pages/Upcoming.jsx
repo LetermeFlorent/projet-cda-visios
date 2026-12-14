@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import { api, STATUS_LABELS } from '../api.js';
 import EmptyState from '../components/EmptyState.jsx';
 
-// Contenu de la fenêtre "À venir" : les réunions futures, rangées par jour,
-// comme dans l'app officielle (heure et durée à gauche, titre et équipe au milieu).
+// fenêtre "à venir", réunions rangées par jour
 export default function Upcoming({ onOpen }) {
   const [meetings, setMeetings] = useState(null);
   const [error, setError] = useState('');
@@ -18,8 +17,7 @@ export default function Upcoming({ onOpen }) {
     return <EmptyState title="Aucune réunion à venir" text="Créez-en une avec le bouton Nouvelle." />;
   }
 
-  // L'API renvoie la plus lointaine en premier : on remet dans l'ordre du calendrier,
-  // puis on regroupe par jour ("samedi 12 décembre" -> liste de réunions).
+  // remise dans l'ordre puis groupée par jour
   const sorted = [...meetings].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const days = new Map();
   for (const m of sorted) {
@@ -46,7 +44,7 @@ export default function Upcoming({ onOpen }) {
                 </span>
                 <span className="row-main">
                   <strong>{m.title}</strong>
-                  <span>{m.team_name} / {m.channel_name}</span>
+                  <span>{m.organizer_name} / bot {STATUS_LABELS[m.bot_status] ?? 'pas demandé'}</span>
                 </span>
               </button>
             </li>

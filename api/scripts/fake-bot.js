@@ -1,7 +1,5 @@
-// Faux bot : il joue le rôle du vrai bot Teams, hors du projet.
-// Il demande à l'API les sessions à démarrer, démarre chacune,
-// puis envoie un texte d'exemple. Il parle à l'API comme un client normal,
-// avec son jeton secret BOT_TOKEN.
+// faux bot car le vrai est payant
+// il lance les sessions et envoie un texte d'exemple
 
 const apiUrl = process.env.API_URL || 'http://localhost:3000';
 const headers = {
@@ -14,7 +12,6 @@ const SAMPLE_TEXT =
   "et sur les dossiers à rendre avant la fin du mois.";
 const SAMPLE_SUMMARY = 'Point sur le planning des examens et les dossiers à rendre.';
 
-// Envoie une requête à l'API et renvoie la réponse en JSON.
 async function callApi(method, path, body) {
   const response = await fetch(apiUrl + path, { method, headers, body: JSON.stringify(body) });
   const data = await response.json();
@@ -32,7 +29,7 @@ async function main() {
       console.log(`Session ${session.id} : ${started.data.error}`);
       continue;
     }
-    // Un vrai bot enregistrerait ici la réunion jusqu'à la fin.
+    // ici un vrai bot enregistrerait
     const done = await callApi('POST', `/api/bot/sessions/${session.id}/transcript`, {
       content: SAMPLE_TEXT,
       summary: SAMPLE_SUMMARY,

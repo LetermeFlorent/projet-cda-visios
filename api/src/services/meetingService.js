@@ -1,40 +1,38 @@
 const { HttpError } = require('../errors');
-const { checkMeetingDates, checkCanEditMeeting } = require('../rules');
+const { transaction } = require('../db');
+const { checkMeetingDates } = require('../rules');
 const meetingRepository = require('../repositories/meetingRepository');
 
-// F5 et F6 : les réunions. Chaque lecture passe par la règle de visibilité R7.
+// F5 F6 : réunions saisies par l'admin à la place de teams
 
 async function list(user, filters) {
   return meetingRepository.list(user, filters);
 }
 
-// Renvoie la réunion, ou une erreur 404 si elle n'existe pas ou n'est pas visible.
-// Les autres services l'appellent avant d'agir sur une réunion.
+// 404 si pas visible
 async function get(user, id) {
   const meeting = await meetingRepository.findVisible(user, id);
   if (!meeting) throw new HttpError(404, 'Réunion introuvable.');
   return meeting;
 }
 
-async function create(user, { channelId, title, startsAt, endsAt }) {
-  const channel = await meetingRepository.findVisibleChannel(user, channelId);
-  if (!channel) throw new HttpError(404, 'Canal introuvable.');
+async function create(user, { title, startsAt, endsAt, organizerId, guestIds }) {
   checkMeetingDates(startsAt, endsAt);
-  const created = await meetingRepository.create({ channelId, title, startsAt, endsAt, createdBy: user.id });
+  const created = await transaction((client) =>
+    meetingRepository.create(client, { title, startsAt, endsAt, organizerId, guestIds }),
+  );
   return get(user, created.id);
 }
 
-async function update(user, id, { title, startsAt, endsAt }) {
-  const meeting = await get(user, id);
-  checkCanEditMeeting(user, meeting);
+async function update(user, id, { title, startsAt, endsAt, guestIds }) {
+  await get(user, id);
   checkMeetingDates(startsAt, endsAt);
-  await meetingRepository.update(id, { title, startsAt, endsAt });
+  await transaction((client) => meetingRepository.update(client, id, { title, startsAt, endsAt, guestIds }));
   return get(user, id);
 }
 
 async function remove(user, id) {
-  const meeting = await get(user, id);
-  checkCanEditMeeting(user, meeting);
+  await get(user, id);
   await meetingRepository.remove(id);
 }
 

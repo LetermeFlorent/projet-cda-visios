@@ -1,19 +1,24 @@
 const express = require('express');
 const v = require('../validation');
-const { requireLogin } = require('../session');
+const { requireLogin, requireAdmin } = require('../session');
 const meetingService = require('../services/meetingService');
 const botService = require('../services/botService');
 
-// F5 à F9 : réunions, envoi du bot, suivi et lecture du texte.
-// Ouvert à tout utilisateur connecté ; les services limitent aux équipes visibles (R7).
+// routes admin des réunions
 const router = express.Router();
-router.use(requireLogin);
+router.use(requireLogin, requireAdmin);
 
-// Exemple : GET /api/meetings?team=1&when=upcoming&page=2
+function readMeeting(body) {
+  return {
+    title: v.requireText(body.title, 'title', 200),
+    startsAt: v.requireDate(body.startsAt, 'startsAt'),
+    endsAt: v.requireDate(body.endsAt, 'endsAt'),
+    guestIds: v.idList(body.guestIds, 'guestIds'),
+  };
+}
+
 router.get('/', async (req, res) => {
   const meetings = await meetingService.list(req.user, {
-    teamId: v.optionalId(req.query.team, 'team'),
-    channelId: v.optionalId(req.query.channel, 'channel'),
     from: v.optionalDate(req.query.from, 'from'),
     to: v.optionalDate(req.query.to, 'to'),
     when: req.query.when ? v.requireOneOf(req.query.when, ['now', 'upcoming', 'past'], 'when') : null,
@@ -28,21 +33,14 @@ router.get('/:id', async (req, res) => {
 
 router.post('/', async (req, res) => {
   const meeting = await meetingService.create(req.user, {
-    channelId: v.requireId(req.body.channelId, 'channelId'),
-    title: v.requireText(req.body.title, 'title', 200),
-    startsAt: v.requireDate(req.body.startsAt, 'startsAt'),
-    endsAt: v.requireDate(req.body.endsAt, 'endsAt'),
+    ...readMeeting(req.body),
+    organizerId: v.requireId(req.body.organizerId, 'organizerId'),
   });
   res.status(201).json(meeting);
 });
 
 router.put('/:id', async (req, res) => {
-  const meeting = await meetingService.update(req.user, v.requireId(req.params.id, 'id'), {
-    title: v.requireText(req.body.title, 'title', 200),
-    startsAt: v.requireDate(req.body.startsAt, 'startsAt'),
-    endsAt: v.requireDate(req.body.endsAt, 'endsAt'),
-  });
-  res.json(meeting);
+  res.json(await meetingService.update(req.user, v.requireId(req.params.id, 'id'), readMeeting(req.body)));
 });
 
 router.delete('/:id', async (req, res) => {
@@ -51,8 +49,16 @@ router.delete('/:id', async (req, res) => {
 });
 
 router.post('/:id/bot-sessions', async (req, res) => {
-  const session = await botService.send(req.user, v.requireId(req.params.id, 'id'));
+  const session = await botService.send(req.user, v.requireId(req.params.id, 'id'), {
+    transcript: v.requireBoolean(req.body.transcript, 'transcript'),
+    summary: v.requireBoolean(req.body.summary, 'summary'),
+  });
   res.status(201).json(session);
+});
+
+router.delete('/:id/bot-sessions', async (req, res) => {
+  await botService.cancel(req.user, v.requireId(req.params.id, 'id'));
+  res.status(204).end();
 });
 
 router.get('/:id/bot-sessions', async (req, res) => {

@@ -1,5 +1,4 @@
-// Le jeton de connexion est gardé dans le navigateur (localStorage),
-// il reste donc valable si on recharge la page ou change d'onglet dans Teams.
+// jeton gardé dans localStorage
 const TOKEN_KEY = 'token';
 
 export function saveToken(token) {
@@ -10,9 +9,7 @@ export function forgetToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// Une seule fonction pour parler à l'API Express.
-// Le jeton part dans l'en-tête Authorization de chaque requête.
-// Si l'API répond une erreur, on lance une erreur avec son message, que la page affiche.
+// appel à l'api avec le jeton
 export async function api(method, path, body) {
   const token = localStorage.getItem(TOKEN_KEY);
   const headers = {};
@@ -21,12 +18,12 @@ export async function api(method, path, body) {
 
   const response = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
 
-  // Jeton expiré ou refusé : on l'oublie et on recharge, la page de connexion s'affiche.
+  // jeton refusé : retour à la connexion
   if (response.status === 401 && token) {
     forgetToken();
     window.location.reload();
   }
-  // 204 = réponse sans contenu (suppression, déconnexion).
+  // 204 = pas de contenu
   if (response.status === 204) return null;
   const data = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
   if (!response.ok) {
@@ -35,7 +32,22 @@ export async function api(method, path, body) {
   return data;
 }
 
-// Affiche une date de la base en français : "12/03/2026 14:00".
+// date en français
 export function formatDate(value) {
   return new Date(value).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 }
+
+// états du bot en français
+export const STATUS_LABELS = {
+  planned: 'prévu',
+  running: 'en cours',
+  done: 'terminé',
+  failed: 'échoué',
+};
+
+export function wantedLabel(m) {
+  return [m.want_transcript && 'Texte', m.want_summary && 'résumé'].filter(Boolean).join(' + ').replace(/^r/, 'R');
+}
+
+export const PAID_BOT_NOTICE =
+  "Bot simulé : les vrais bots d'enregistrement Teams sont des abonnements payants liés à l'entreprise, je ne peux pas les utiliser dans ce projet.";

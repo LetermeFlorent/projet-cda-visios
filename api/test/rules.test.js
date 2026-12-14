@@ -2,8 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const rules = require('../src/rules');
 
-// Tests des règles métier de src/rules.js, lancés avec "npm test".
-// Chaque test vérifie qu'une règle accepte le bon cas et refuse le mauvais.
+// tests des règles métier
 
 const startsAt = new Date('2026-03-01T10:00:00Z');
 const endsAt = new Date('2026-03-01T11:00:00Z');
@@ -28,14 +27,21 @@ test('R5 : une session suit planned puis running puis done', () => {
   assert.throws(() => rules.checkSessionStatus({ status: 'planned' }, 'running'), { status: 409 });
 });
 
-test('F6 : seul le créateur ou un admin modifie une réunion', () => {
-  const meeting = { created_by: 2 };
-  const creator = { id: 2, role: 'trainer' };
-  const otherTrainer = { id: 3, role: 'trainer' };
+test('R11 : il faut demander le texte ou le résumé', () => {
+  assert.doesNotThrow(() => rules.checkWantsSomething(true, false));
+  assert.doesNotThrow(() => rules.checkWantsSomething(false, true));
+  assert.throws(() => rules.checkWantsSomething(false, false), { status: 400 });
+});
+
+test('R12 : pas de bot si l\'organisateur est sur la liste noire', () => {
+  assert.doesNotThrow(() => rules.checkOrganizerNotBlocked({ organizer_blocked: false }));
+  assert.throws(() => rules.checkOrganizerNotBlocked({ organizer_blocked: true }), { status: 403 });
+});
+
+test('R13 : un admin ne change pas son propre rôle', () => {
   const admin = { id: 1, role: 'admin' };
-  assert.doesNotThrow(() => rules.checkCanEditMeeting(creator, meeting));
-  assert.doesNotThrow(() => rules.checkCanEditMeeting(admin, meeting));
-  assert.throws(() => rules.checkCanEditMeeting(otherTrainer, meeting), { status: 403 });
+  assert.doesNotThrow(() => rules.checkNotOwnRole(admin, 2));
+  assert.throws(() => rules.checkNotOwnRole(admin, 1), { status: 409 });
 });
 
 test('pagination : 20 lignes par page', () => {

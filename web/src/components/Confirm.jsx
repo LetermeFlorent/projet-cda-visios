@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-// Petite fenêtre "Êtes-vous sûr ?" qui remplace window.confirm.
-// onAnswer(true) si l'utilisateur confirme, onAnswer(false) s'il annule ou ferme.
+// petite fenêtre de confirmation
 export default function Confirm({ title, text, button, onAnswer }) {
   const dialog = useRef(null);
 
@@ -9,7 +8,7 @@ export default function Confirm({ title, text, button, onAnswer }) {
     dialog.current.showModal();
   }, []);
 
-  // Le formulaire "dialog" ferme la fenêtre et met la valeur du bouton cliqué dans returnValue.
+  // returnValue = bouton cliqué
   return (
     <dialog ref={dialog} className="modal modal-small" role="alertdialog" onClose={() => onAnswer(dialog.current.returnValue === 'ok')}>
       <form method="dialog" className="confirm">

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { api, formatDate } from '../api.js';
+import { api, formatDate, STATUS_LABELS } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 
-// Carte principale : les réunions en cours (F5), visibles par l'utilisateur (R7).
-// "actions" sont les boutons du haut, fournis par App. "version" change quand
-// une réunion est créée, modifiée ou supprimée : la liste se recharge alors.
+// réunions en cours pour l'admin
+// version change = la liste se recharge
 export default function LiveBoard({ actions, version, onOpen }) {
   const [meetings, setMeetings] = useState(null);
   const [error, setError] = useState('');
@@ -20,7 +19,7 @@ export default function LiveBoard({ actions, version, onOpen }) {
       <div className="board-head">
         <div>
           <h3>Réunions en cours</h3>
-          <p className="lead">Les réunions de vos équipes qui ont lieu en ce moment : cliquez sur une ligne pour l'ouvrir.</p>
+          <p className="lead">Toutes les réunions de l'entreprise qui ont lieu en ce moment : cliquez sur une ligne pour envoyer le bot ou lire le fichier.</p>
         </div>
         <span className="actions">
           {actions}
@@ -34,23 +33,24 @@ export default function LiveBoard({ actions, version, onOpen }) {
       {open && meetings?.length === 0 && (
         <EmptyState
           title="Aucune visio en cours"
-          text="Une réunion de vos équipes apparaît ici dès son début. Les prochaines sont dans À venir."
+          text="Une réunion apparaît ici dès son début. Les prochaines sont dans À venir."
         />
       )}
       {open && meetings?.length > 0 && (
         <div className="scroll">
           <table className="table">
             <thead>
-              <tr><th>Titre</th><th>Équipe</th><th>Canal</th><th>Début</th><th>Fin</th></tr>
+              <tr><th>Titre</th><th>Organisateur</th><th>Invités</th><th>Début</th><th>Fin</th><th>Bot</th></tr>
             </thead>
             <tbody>
               {meetings.map((m) => (
                 <tr key={m.id} className="clickable" onClick={() => onOpen(m)}>
                   <td className="strong">{m.title}</td>
-                  <td>{m.team_name}</td>
-                  <td>{m.channel_name}</td>
+                  <td>{m.organizer_name}</td>
+                  <td>{m.guests.length}</td>
                   <td>{formatDate(m.starts_at)}</td>
                   <td>{formatDate(m.ends_at)}</td>
+                  <td>{m.organizer_blocked ? 'liste noire' : STATUS_LABELS[m.bot_status] ?? 'pas demandé'}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,25 +1,17 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import GuestPicker from '../components/GuestPicker.jsx';
 
-// Création d'une réunion (F6) : on choisit l'équipe, puis un de ses canaux.
-// Une fois créée, la réunion s'ouvre directement (onCreated).
+// création d'une réunion par l'admin (F6)
 export default function NewMeeting({ onCreated }) {
-  const [teams, setTeams] = useState([]);
-  const [teamId, setTeamId] = useState('');
-  const [channels, setChannels] = useState([]);
-  const [form, setForm] = useState({ channelId: '', title: '', startsAt: '', endsAt: '' });
+  const [people, setPeople] = useState([]);
+  const [form, setForm] = useState({ organizerId: '', title: '', startsAt: '', endsAt: '', guestIds: [] });
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api('GET', '/api/teams').then(setTeams).catch((err) => setError(err.message));
+    api('GET', '/api/users/choices').then(setPeople).catch((err) => setError(err.message));
   }, []);
 
-  async function chooseTeam(id) {
-    setTeamId(id);
-    setChannels(id ? await api('GET', `/api/teams/${id}/channels`) : []);
-  }
-
-  // Met à jour un seul champ du formulaire.
   function change(field, value) {
     setForm({ ...form, [field]: value });
   }
@@ -27,9 +19,10 @@ export default function NewMeeting({ onCreated }) {
   async function submit(event) {
     event.preventDefault();
     try {
-      // Les champs datetime-local donnent l'heure locale : on la convertit en date complète.
+      // heure locale convertie en date complète
       const meeting = await api('POST', '/api/meetings', {
         ...form,
+        organizerId: Number(form.organizerId),
         startsAt: new Date(form.startsAt).toISOString(),
         endsAt: new Date(form.endsAt).toISOString(),
       });
@@ -42,17 +35,10 @@ export default function NewMeeting({ onCreated }) {
   return (
     <form onSubmit={submit}>
       <label>
-        Équipe
-        <select value={teamId} onChange={(e) => chooseTeam(e.target.value)} required>
+        Organisateur
+        <select value={form.organizerId} onChange={(e) => change('organizerId', e.target.value)} required>
           <option value="">Choisir</option>
-          {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-        </select>
-      </label>
-      <label>
-        Canal
-        <select value={form.channelId} onChange={(e) => change('channelId', e.target.value)} required>
-          <option value="">Choisir</option>
-          {channels.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}
         </select>
       </label>
       <label>
@@ -67,6 +53,11 @@ export default function NewMeeting({ onCreated }) {
         Fin
         <input type="datetime-local" value={form.endsAt} onChange={(e) => change('endsAt', e.target.value)} required />
       </label>
+      <GuestPicker
+        people={people.filter((p) => String(p.id) !== form.organizerId)}
+        chosen={form.guestIds}
+        onChange={(ids) => change('guestIds', ids)}
+      />
       {error && <p role="alert" className="error">{error}</p>}
       <button type="submit" className="primary">Créer la réunion</button>
     </form>

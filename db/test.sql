@@ -15,10 +15,15 @@ BEGIN
     END;
 
     BEGIN
-        INSERT INTO meeting (channel_id, title, starts_at, ends_at, created_by)
-        SELECT channel_id, 'bad', now(), now() - interval '1 minute', u_id FROM meeting WHERE id = m_id;
+        INSERT INTO meeting (title, starts_at, ends_at, organizer_id) VALUES ('bad', now(), now() - interval '1 minute', u_id);
         RAISE EXCEPTION 'R1 failed: meeting ending before start accepted';
     EXCEPTION WHEN check_violation THEN RAISE NOTICE 'R1 ok';
+    END;
+
+    BEGIN
+        INSERT INTO bot_session (meeting_id, requested_by, want_transcript, want_summary) VALUES (m_id, u_id, false, false);
+        RAISE EXCEPTION 'R11 failed: session with nothing to record accepted';
+    EXCEPTION WHEN check_violation THEN RAISE NOTICE 'R11 ok';
     END;
 
     INSERT INTO bot_session (meeting_id, requested_by) VALUES (m_id, u_id);
@@ -42,10 +47,3 @@ BEGIN
     EXCEPTION WHEN check_violation THEN RAISE NOTICE 'failure reason ok';
     END;
 END $$;
-
-SELECT m.title, count(*) AS hits
-FROM transcript t
-JOIN bot_session bs ON bs.id = t.bot_session_id
-JOIN meeting m ON m.id = bs.meeting_id
-WHERE t.search @@ websearch_to_tsquery('french', 'examens')
-GROUP BY m.title;

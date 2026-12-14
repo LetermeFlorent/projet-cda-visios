@@ -1,5 +1,4 @@
-// Petites icônes dessinées en SVG (traits simples, couleur du texte autour).
-// "name" choisit le dessin dans la liste ci-dessous.
+// petites icônes svg
 const PATHS = {
   camera: 'M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm13 4 6-4v10l-6-4',
   calendar: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4',
@@ -11,6 +10,8 @@ const PATHS = {
   close: 'M18 6 6 18M6 6l12 12',
   down: 'M6 9l6 6 6-6',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  file: 'M6 2h9l5 5v15H6zM14 2v6h6',
+  ban: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM5.6 5.6l12.8 12.8',
 };
 
 export default function Icon({ name, size = 16 }) {

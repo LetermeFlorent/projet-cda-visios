@@ -1,5 +1,4 @@
-// Erreur "prévue" : elle porte le code HTTP à renvoyer (400, 401, 403, 404, 409).
-// Les services la lancent avec "throw", le middleware plus bas la transforme en réponse.
+// erreur prévue avec son code HTTP
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -7,13 +6,12 @@ class HttpError extends Error {
   }
 }
 
-// Codes d'erreur envoyés par PostgreSQL quand une contrainte de la base est violée.
+// codes postgres quand une contrainte casse
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
 
-// Middleware d'erreur : Express l'appelle dès qu'une route lance une erreur.
-// Il a 4 paramètres, c'est comme ça qu'Express le reconnaît.
+// middleware d'erreur, express le reconnaît à ses 4 paramètres
 function errorHandler(error, req, res, next) {
   if (error instanceof HttpError) {
     return res.status(error.status).json({ error: error.message });
@@ -27,8 +25,7 @@ function errorHandler(error, req, res, next) {
   if (error.code === CHECK_VIOLATION) {
     return res.status(400).json({ error: 'Donnée refusée par la base.' });
   }
-  // Erreur imprévue : le détail va dans le journal du serveur, jamais au client
-  // (il pourrait révéler des informations sur le code ou la base).
+  // erreur imprévue : le détail reste dans le journal
   console.error(error);
   res.status(500).json({ error: 'Erreur du serveur.' });
 }

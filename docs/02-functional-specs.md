@@ -1,13 +1,15 @@
 # 2. Spécifications fonctionnelles
 
 Ici, je transforme les besoins de la partie 1 en fonctionnalités, règles et contraintes.
+Les rôles et les deux vues suivent l'application utilisée chez IPMS. Les utilisateurs et les administrateurs n'ont pas le même écran.
 
 ## Rôles
 
 | Rôle | Droits |
 |---|---|
-| `admin` | Tout : utilisateurs, équipes, canaux, membres, réunions, sessions du bot, tableau de bord |
-| `trainer` | Réunions des équipes dont il fait partie : créer, modifier, supprimer les siennes, envoyer le bot, lire les textes, chercher |
+| `admin` | Tableau d'administration : toutes les réunions, envoyer ou annuler le bot, historique, fichiers, accès, liste noire |
+| `user` | « Mon espace » : réunions qu'il organise ou où il est invité, demander un enregistrement, l'annuler, lire et masquer ses fichiers |
+| `blocked` | Ne peut pas se connecter ; refusé tout de suite s'il est déjà connecté |
 
 Chaque page demande une connexion, dès le premier écran.
 
@@ -16,17 +18,16 @@ Chaque page demande une connexion, dès le premier écran.
 | Id | Fonctionnalité | Rôle |
 |---|---|---|
 | F1 | Se connecter, se déconnecter | tous |
-| F2 | Gérer les utilisateurs (créer, modifier, désactiver, choisir le rôle) | admin |
-| F3 | Gérer les équipes et leurs canaux | admin |
-| F4 | Ajouter ou retirer des membres d'une équipe | admin |
-| F5 | Lister les réunions, filtrer par équipe, canal, date | tous (formateur : ses équipes seulement) |
-| F6 | Créer, modifier, supprimer une réunion | admin ; formateur dans ses équipes |
-| F7 | Envoyer le bot dans une réunion | admin ; formateur dans ses équipes |
-| F8 | Suivre une session du bot : prévue, en cours, terminée, échouée | tous (ses équipes) |
-| F9 | Lire le texte et le résumé d'une réunion | tous (ses équipes) |
-| F10 | Chercher un mot dans tous les textes | tous (ses équipes) |
-| F11 | Tableau de bord : réunions et minutes enregistrées par équipe et par mois | admin |
-| F12 | Supprimer les textes plus vieux que la durée de conservation | automatique, chaque jour |
+| F2 | Gérer les accès (créer un compte, choisir le rôle admin / user / blocked) | admin |
+| F3 | Liste noire des organisateurs qui refusent le bot | admin |
+| F4 | Mes réunions : en cours et à venir, qu'il organise ou où il est invité | user |
+| F5 | Lister toutes les réunions : en cours, à venir, historique des 30 derniers jours | admin |
+| F6 | Créer, modifier, supprimer une réunion (organisateur, invités, horaire) : remplace le calendrier Teams | admin |
+| F7 | Demander un enregistrement (texte et/ou résumé), ou l'annuler avant le départ du bot | user sur ses réunions, admin sur toutes |
+| F8 | Suivre une session du bot : prévue, en cours, terminée, échouée | admin |
+| F9 | Lire le texte et le résumé d'une réunion | admin |
+| F10 | Mes fichiers : lire, télécharger, masquer | user |
+| F11 | Supprimer les fichiers plus vieux que la durée de conservation | automatique, chaque jour |
 
 ## Règles métier
 
@@ -37,29 +38,32 @@ Chaque page demande une connexion, dès le premier écran.
 | R3 | Une réunion a au plus une session de bot active (prévue ou en cours). |
 | R4 | Une seule session de bot tourne à la fois sur tout le serveur. Un deuxième départ échoue avec un message clair. |
 | R5 | Une session passe de `planned` à `running`, puis à `done` ou `failed`. Aucun autre passage. |
-| R6 | Une session terminée a exactement un texte. |
-| R7 | Un formateur ne voit, ne modifie et ne cherche jamais une réunion hors de ses équipes. |
-| R8 | Un utilisateur désactivé ne peut pas se connecter. Ses anciennes réunions restent. |
-| R9 | Les textes sont supprimés après `RETENTION_DAYS` jours (365 par défaut). |
+| R6 | Une session terminée a exactement un fichier. Elle garde seulement ce qui a été demandé (texte, résumé). |
+| R7 | Un utilisateur ne voit jamais une réunion qu'il n'organise pas et où il n'est pas invité. |
+| R8 | Un utilisateur bloqué ne peut pas se connecter. Ses anciennes réunions restent. |
+| R9 | Les fichiers sont supprimés après `RETENTION_DAYS` jours (365 par défaut). |
 | R10 | Les adresses e-mail sont uniques, sans tenir compte des majuscules. |
+| R11 | Un enregistrement demande le texte, le résumé, ou les deux ; jamais rien. |
+| R12 | Le bot ne va jamais dans une réunion dont l'organisateur est sur la liste noire. |
+| R13 | Un administrateur ne peut pas changer son propre rôle. |
 
 ## Contraintes non fonctionnelles
 
 | Type | Contrainte |
 |---|---|
-| Sécurité | Mots de passe hachés (Argon2id) ; cookie de session `HttpOnly`, `Secure`, `SameSite` ; chaque saisie validée sur le serveur ; SQL avec paramètres seulement ; rôle vérifié sur chaque route de l'API ; OWASP Top 10 relu |
-| Légal | RGPD : minimisation des données, durée de conservation R9, utilisateurs prévenus que la réunion est enregistrée ; accessibilité : RGAA / WCAG 2.1 AA |
-| Écoconception | Pages légères, pas de rafraîchissement automatique en boucle, pagination sur les listes, images compressées |
-| Qualité | Vérification du style et du format, tests unitaires, tests de bout en bout, tout lancé par la CI à chaque push |
-| Déploiement | Conteneurs Docker, une seule commande pour lancer ; HTTPS derrière un proxy inverse |
-| Délai | Code fini trois mois avant le mois de l'examen (planning de l'école) |
+| Sécurité | Mots de passe hachés (Argon2id) ; jeton de connexion vérifié à chaque requête ; chaque saisie validée sur le serveur ; SQL avec paramètres seulement ; rôle vérifié sur chaque route de l'API ; OWASP Top 10 relu |
+| Légal | RGPD : minimisation des données, durée de conservation R9, utilisateurs prévenus que la réunion est enregistrée, liste noire pour ceux qui refusent ; accessibilité : RGAA / WCAG 2.1 AA |
+| Écoconception | Pages légères, pas de rafraîchissement automatique en boucle, pagination sur les listes |
+| Qualité | Tests unitaires sur les règles et la validation, tests de la base de données |
+| Déploiement | Docker pour la base de données, une seule commande pour lancer ; HTTPS |
+| Coût | Aucun service payant : le bot d'enregistrement est simulé (les vrais bots sont des abonnements de l'entreprise) |
 
 ## Livrables attendus
 
 À la fin du projet, je dois rendre ces éléments.
 
-- Le code source sur un dépôt GitHub privé, avec la CI.
-- L'application qui tourne sur un serveur, avec une base de test qu'on peut restaurer.
+- Le code source sur GitHub.
+- L'application qui fonctionne, avec une base de test qu'on peut restaurer.
 - Un plan de tests avec les résultats, et un rapport de recette final qui liste les fonctionnalités qui ne marchent pas encore.
 - La procédure et les scripts de déploiement.
 - Le dossier de projet et les diapositives de présentation.

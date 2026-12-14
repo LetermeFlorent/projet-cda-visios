@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { api, saveToken } from '../api.js';
 
-// Comptes de démonstration (mot de passe de seed) pour les boutons d'accès rapide.
-// Ils n'apparaissent que sur localhost : jamais sur un vrai serveur.
+// comptes de démo, seulement en localhost
 const DEMO_ACCOUNTS = [
   ['Admin', 'admin@example.test'],
-  ['Formateur', 'trainer1@example.test'],
+  ['Utilisateur', 'user1@example.test'],
 ];
 const showDemo = window.location.hostname === 'localhost';
 
-// Page de connexion (F1). Si l'API accepte, on garde le jeton et on remonte l'utilisateur à App.
+// connexion (F1)
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +25,6 @@ export default function Login({ onLogin }) {
   }
 
   function submit(event) {
-    // Empêche le navigateur de recharger la page à l'envoi du formulaire.
     event.preventDefault();
     login({ email, password });
   }

@@ -1,6 +1,4 @@
-/* Style repris de l'app officielle Visios IPMS : mêmes couleurs, cartes, boutons et fenêtres.
-   Les couleurs sont des variables : le thème sombre et le contraste élevé de Teams
-   les remplacent plus bas (body[data-theme=...], voir teams.js). */
+/* style repris de l'app visios ipms, couleurs en variables */
 :root {
   --page: #f5f5f5;
   --surface: #ffffff;
@@ -115,7 +113,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Mise en page : la carte des réunions en cours prend la place libre, l'historique en dessous. */
 .view {
   display: flex;
   flex-direction: column;
@@ -142,7 +139,6 @@ body {
   flex: 1;
 }
 
-/* En-tête d'une carte : titre à gauche, boutons à droite. */
 .board-head {
   display: flex;
   flex-wrap: wrap;
@@ -168,7 +164,6 @@ body {
   gap: 6px;
 }
 
-/* Grand chiffre à droite : nombre de réunions en cours. */
 .stat {
   min-width: 1.5em;
   font-size: 20px;
@@ -214,8 +209,7 @@ body {
   box-shadow: 0 0 0 1px var(--red-ring) inset;
 }
 
-/* Boutons. Par défaut : bouton blanc bordé ; .primary : bleu plein ;
-   .danger : rouge clair ; .tone : pastille de couleur (voir les .tone-...). */
+/* boutons */
 button {
   display: inline-flex;
   align-items: center;
@@ -300,7 +294,6 @@ button.tone:hover {
   --tone-ink: var(--violet-ink);
 }
 
-/* Bouton avec seulement une icône (fermer, plier, se déconnecter). */
 button.btn-icon {
   padding: 6px;
   background: transparent;
@@ -333,7 +326,6 @@ button + button {
   margin-left: 0;
 }
 
-/* Pastille ronde avec un nombre (Historique, jours). */
 .badge {
   display: inline-flex;
   padding: 0 8px;
@@ -345,7 +337,7 @@ button + button {
   box-shadow: 0 0 0 1px var(--line) inset;
 }
 
-/* Tableaux : en-tête gris clair arrondi, ligne surlignée au survol. */
+/* tableaux */
 table {
   width: 100%;
   border-collapse: separate;
@@ -389,7 +381,7 @@ tr.clickable {
   cursor: pointer;
 }
 
-/* Liste vide : icône dans un rond qui pulse, titre, explication. */
+/* liste vide */
 .empty {
   flex: 1;
   display: grid;
@@ -433,7 +425,7 @@ tr.clickable {
   }
 }
 
-/* Fenêtres (<dialog>) : fond assombri, coins arrondis, petite animation d'ouverture. */
+/* fenêtres */
 .modal {
   width: min(460px, calc(100vw - 32px));
   max-height: 85vh;
@@ -500,7 +492,6 @@ tr.clickable {
   }
 }
 
-/* Fenêtre de confirmation. */
 .confirm {
   display: flex;
   flex-direction: column;
@@ -524,7 +515,7 @@ tr.clickable {
   margin-top: 16px;
 }
 
-/* Fenêtre "À venir" : titre de jour, puis une ligne par réunion avec un trait bleu à gauche. */
+/* fenêtre à venir */
 .day {
   display: flex;
   align-items: center;
@@ -597,7 +588,7 @@ button.row::before {
   text-overflow: ellipsis;
 }
 
-/* Onglets dans une fenêtre : l'onglet choisi est souligné en bleu. */
+/* onglets */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -621,7 +612,7 @@ button.row::before {
   color: var(--text);
 }
 
-/* Formulaires. */
+/* formulaires */
 form {
   display: grid;
   gap: 12px;
@@ -663,7 +654,7 @@ textarea:focus {
   box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent);
 }
 
-/* Page de connexion. */
+/* connexion */
 .login {
   max-width: 24rem;
   margin: 4rem auto;
@@ -678,7 +669,7 @@ textarea:focus {
   margin-top: 0;
 }
 
-/* Boutons d'accès rapide sous le formulaire de connexion (localhost seulement). */
+/* accès rapide en localhost */
 .demo {
   display: flex;
   align-items: center;
@@ -700,4 +691,23 @@ textarea:focus {
 .transcript {
   white-space: pre-wrap;
   line-height: 1.6;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.check input {
+  width: auto;
+  box-shadow: none;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
 }
